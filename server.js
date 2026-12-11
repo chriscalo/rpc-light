@@ -2,9 +2,8 @@ import express from "express";
 import bodyParser from "body-parser";
 import R from "ramda";
 
-// put path in the URL? 🤔
-// handle OPTIONS request at the root? 🤔
-// handle only POST requests? 🤔
+// Open questions: should `path` go in the URL instead of the body? Should the
+// service answer OPTIONS requests at its root? Should it accept only POST?
 export function rpcService(exposedMethods) {
   const service = express();
   
