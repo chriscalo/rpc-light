@@ -30,11 +30,14 @@
  * Creates an RPC service.
  * 
  * @param callHandler Handler for each RPC call
+ * @throws {TypeError} When `callHandler` isn't a function
  * @returns A proxy that records the properties accessed on it and calls
  *   `callHandler` when one of them is called as a function
  */
 export function createService(callHandler) {
-  // FIXME: validate that callHandler is a function
+  if (typeof callHandler !== "function") {
+    throw new TypeError("callHandler must be a function");
+  }
   const handler = new RpcProxyHandler(callHandler);
   return new Proxy({}, handler);
 }

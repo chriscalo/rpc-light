@@ -11,6 +11,11 @@ describe("createService()", () => {
     assert.strictEqual(createService.name, "createService");
   });
   
+  test("throws a TypeError when callHandler isn't a function", () => {
+    assert.throws(() => createService(), TypeError);
+    assert.throws(() => createService({}), TypeError);
+  });
+  
   test("returns an object", () => {
     const service = createService(function noop() {});
     assert.strictEqual(typeof service, "object");
