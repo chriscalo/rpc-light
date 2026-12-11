@@ -30,17 +30,18 @@
  * Creates an RPC service.
  * 
  * @param callHandler Handler for each RPC call
- * @returns A proxy instance that builds up 
+ * @returns A proxy that records the properties accessed on it and calls
+ *   `callHandler` when one of them is called as a function
  */
-// FIXME: validate that callHandler is a function
 export function createService(callHandler) {
+  // FIXME: validate that callHandler is a function
   const handler = new RpcProxyHandler(callHandler);
   return new Proxy({}, handler);
 }
 
 /**
  * Class that serves as a Proxy handler for an RPC service. The purpose of this
- * class is to track the sequence of properties accessed to build a an ordered
+ * class is to track the sequence of properties accessed to build an ordered
  * `path` until a function call is invoked, at which point the class delegates
  * to the user-provided `callHandler` passed to the constructor.
  */
@@ -60,12 +61,12 @@ class RpcProxyHandler {
   /**
    * Called each time a property is accessed. Returns a new proxied function
    * that contains the full path of properties accessed up to this point and is
-   * ready to call to issue an RPC. 
+   * ready to call to issue an RPC.
    * 
    * @param target The proxy target
    * @param prop The name of the accessed property
-   * @param receiver
-   * @returns A proxied function that is ready to call to issue and RPC
+   * @param receiver The proxy whose property was accessed
+   * @returns A proxied function that is ready to call to issue an RPC
    */
   get(target, prop, receiver) {
     const path = [...this.path, prop];
@@ -78,10 +79,9 @@ class RpcProxyHandler {
    * to `createService()` when the service was created.
    */
   async apply(target, thisArg, args) {
-    const { path, callHandler } = this;
     // TODO: to simplify library usage, consider passing the path:
-    // `callHandler.call(this, path, args)`
-    return await callHandler.apply(this, args);
+    // `callHandler.call(this, this.path, args)`
+    return await this.callHandler.apply(this, args);
   }
   
 }
