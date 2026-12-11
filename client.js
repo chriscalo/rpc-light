@@ -26,7 +26,13 @@
  *     headers: { "Content-Type": "application/json" },
  *     body: JSON.stringify(payload),
  *   });
- *   return await response.json();
+ *   if (!response.ok) {
+ *     throw new Error(`RPC call failed with HTTP ${response.status}`);
+ *   }
+ *   // A method that returns nothing sends an empty body, which isn't valid
+ *   // JSON.
+ *   const body = await response.text();
+ *   return body ? JSON.parse(body) : undefined;
  * }
  */
 

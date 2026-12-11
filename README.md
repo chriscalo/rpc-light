@@ -101,7 +101,9 @@ async function callHandler(...args) {
   if (!httpResponse.ok) {
     throw new Error(`RPC call failed with HTTP ${httpResponse.status}`);
   }
-  return await httpResponse.json();
+  // A method that returns nothing sends an empty body, which isn't valid JSON.
+  const body = await httpResponse.text();
+  return body ? JSON.parse(body) : undefined;
 }
 ```
 
