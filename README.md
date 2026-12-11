@@ -90,6 +90,9 @@ async function callHandler(...args) {
     headers: { "Content-Type": "application/json" },
     body: JSON.stringify(payload),
   });
+  if (!httpResponse.ok) {
+    throw new Error(`RPC call failed with HTTP ${httpResponse.status}`);
+  }
   return await httpResponse.json();
 }
 ```
