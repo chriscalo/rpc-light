@@ -1,0 +1,113 @@
+name: Merge standard
+on:
+  pull_request:
+    types: [opened, edited, reopened, synchronize]
+  pull_request_review:
+    types: [submitted, edited, dismissed]
+  pull_request_review_comment:
+    types: [created, edited, deleted]
+permissions:
+  contents: read
+  issues: read
+  pull-requests: read
+jobs:
+  replies:
+    name: Review comments have replies
+    runs-on: ubuntu-24.04
+    steps:
+      - env:
+          GH_TOKEN: ${{ github.token }}
+          OWNER: ${{ github.repository_owner }}
+          REPO: ${{ github.event.repository.name }}
+          PR: ${{ github.event.pull_request.number }}
+        run: |
+          gh api graphql --paginate \
+            -F owner="$OWNER" -F repo="$REPO" -F pr="$PR" -f query='
+            query($owner: String!, $repo: String!, $pr: Int!,
+                  $endCursor: String) {
+              repository(owner: $owner, name: $repo) {
+                pullRequest(number: $pr) {
+                  author { login }
+                  reviewThreads(first: 100, after: $endCursor) {
+                    pageInfo { hasNextPage endCursor }
+                    nodes {
+                      comments(first: 100) {
+                        nodes { author { login } authorAssociation url }
+                      }
+                    }
+                  }
+                }
+              }
+            }' > threads.json
+          missing=$(jq -r -s '
+            .[] | .data.repository.pullRequest
+            | .author.login as $author
+            | .reviewThreads.nodes[]
+            | select([.comments.nodes[1:][]
+                | select(.author.login == $author or (.authorAssociation
+                    | IN("OWNER", "MEMBER", "COLLABORATOR")))]
+                | length == 0)
+            | .comments.nodes[0].url' threads.json)
+          if [ -n "$missing" ]; then
+            echo "Each review comment needs a reply that says what changed"
+            echo "(citing the commit) or why not, before its thread is"
+            echo "resolved. These threads have no reply yet:"
+            echo "$missing"
+            exit 1
+          fi
+  auto-close:
+    name: Auto-close allowed by issue labels
+    runs-on: ubuntu-24.04
+    steps:
+      - env:
+          GH_TOKEN: ${{ github.token }}
+          OWNER: ${{ github.repository_owner }}
+          REPO: ${{ github.event.repository.name }}
+          PR: ${{ github.event.pull_request.number }}
+        run: |
+          gh api graphql \
+            -F owner="$OWNER" -F repo="$REPO" -F pr="$PR" -f query='
+            query($owner: String!, $repo: String!, $pr: Int!) {
+              repository(owner: $owner, name: $repo) {
+                pullRequest(number: $pr) {
+                  closingIssuesReferences(first: 100) {
+                    totalCount
+                    nodes {
+                      number
+                      repository { nameWithOwner }
+                      labels(first: 100) { nodes { name } }
+                    }
+                  }
+                }
+              }
+            }' > closing.json
+          refs=.data.repository.pullRequest.closingIssuesReferences
+          total=$(jq "$refs.totalCount" closing.json)
+          fetched=$(jq "$refs.nodes | length" closing.json)
+          if [ "$total" -gt "$fetched" ]; then
+            echo "This pull request would close more issues than the check"
+            echo "can read in one query. Close fewer issues per pull request."
+            exit 1
+          fi
+          jq -r "$refs.nodes[]
+            | [.repository.nameWithOwner + \"#\" + (.number | tostring),
+               ([.labels.nodes[].name] | join(\" \"))]
+            | @tsv" closing.json > closing.tsv
+          status=0
+          while IFS=$'\t' read -r issue labels; do
+            case " $labels " in
+              *" ClosingCriteria.OnMerge "*)
+                case " $labels " in
+                  *" ClosingCriteria.Prod"*)
+                    echo "$issue has ClosingCriteria.OnMerge and a Prod"
+                    echo "label, which can never both be met. Fix its labels."
+                    status=1 ;;
+                esac ;;
+              *)
+                echo "Merging would close $issue, but it has no"
+                echo "ClosingCriteria.OnMerge label, so its evidence comes"
+                echo "after the merge. Write 'Part of $issue' instead."
+                status=1 ;;
+            esac
+          done < closing.tsv
+          exit $status
