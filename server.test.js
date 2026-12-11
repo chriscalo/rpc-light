@@ -1,105 +1,131 @@
-import test from "ava";
+import { describe, test } from "node:test";
+import assert from "node:assert/strict";
 import request from "supertest";
 import express from "express";
 import { rpcService } from "./server.js";
 
-test("exports a function", t => {
-  t.is(typeof rpcService, "function");
+test("exports rpcService", () => {
+  assert.strictEqual(typeof rpcService, "function");
 });
 
-test("calling rpcService returns an express handler function", t => {
-  const handler = rpcService({
-    foo() {},
-  });
-  t.is(typeof handler, "function");
-});
-
-test("handler calls method with args, returns result as JSON", async t => {
-  t.plan(4);
-  
-  const methods = {
-    greet(name, exclaim = false) {
-      t.is(name, "World");
-      const punctuation = exclaim ? "!": "."
-      const message = `Hello, ${name}` + punctuation;
-      return {
-        message,
-      };
-    },
-  };
-  
-  const handler = rpcService(methods);
-  const res = await request(handler).post("/").send({
-    path: ["greet"],
-    args: ["World", true],
+describe("rpcService()", () => {
+  test("has correct name", () => {
+    assert.strictEqual(rpcService.name, "rpcService");
   });
   
-  t.is(res.ok, true);
-  t.is(res.type, "application/json");
-  t.like(res.body, {
-    message: "Hello, World!",
+  test("returns an Express handler function", () => {
+    const handler = rpcService({ foo() {} });
+    assert.strictEqual(typeof handler, "function");
   });
-});
-
-test("mounted at a path as in the README, handles RPCs at that path", async t => {
-  const app = express();
-  app.use("/rpc", rpcService({
-    greetingService: {
-      async greet(name) {
-        return { message: `Hello, ${name}.` };
+  
+  test("calls the method with the args and sends its result", async () => {
+    const calls = [];
+    const handler = rpcService({
+      greet(name, exclaim = false) {
+        calls.push([name, exclaim]);
+        const punctuation = exclaim ? "!" : ".";
+        return { message: `Hello, ${name}${punctuation}` };
       },
-    },
-  }));
-  
-  const res = await request(app).post("/rpc").send({
-    path: ["greetingService", "greet"],
-    args: ["World"],
+    });
+    
+    const response = await request(handler).post("/").send({
+      path: ["greet"],
+      args: ["World", true],
+    });
+    
+    const expected = {
+      calls: [["World", true]],
+      status: 200,
+      type: "application/json",
+      body: { message: "Hello, World!" },
+    };
+    const actual = {
+      calls,
+      status: response.status,
+      type: response.type,
+      body: response.body,
+    };
+    assert.deepStrictEqual(actual, expected);
   });
   
-  t.is(res.status, 200);
-  t.deepEqual(res.body, { message: "Hello, World." });
-});
-
-test("a request with no JSON body gets a 400", async t => {
-  const handler = rpcService({ foo() {} });
+  test("handles RPCs at the path it's mounted at", async () => {
+    const app = express();
+    app.use("/rpc", rpcService({
+      greetingService: {
+        async greet(name) {
+          return { message: `Hello, ${name}.` };
+        },
+      },
+    }));
+    
+    const response = await request(app).post("/rpc").send({
+      path: ["greetingService", "greet"],
+      args: ["World"],
+    });
+    
+    const expected = { status: 200, body: { message: "Hello, World." } };
+    const actual = { status: response.status, body: response.body };
+    assert.deepStrictEqual(actual, expected);
+  });
   
-  const empty = await request(handler).post("/");
-  t.is(empty.status, 400);
+  test("sends a 400 for a request with no body", async () => {
+    const handler = rpcService({ foo() {} });
+    const response = await request(handler).post("/");
+    
+    const expected = 400;
+    const actual = response.status;
+    assert.strictEqual(actual, expected);
+  });
   
-  const text = await request(handler)
-    .post("/")
-    .set("Content-Type", "text/plain")
-    .send("path=foo");
-  t.is(text.status, 400);
-});
-
-test("args that aren't an array get a 400", async t => {
-  const handler = rpcService({ foo() {} });
-  const res = await request(handler).post("/").send({
-    path: ["foo"],
-    args: "bar",
+  test("sends a 400 for a body that isn't JSON", async () => {
+    const handler = rpcService({ foo() {} });
+    const response = await request(handler)
+      .post("/")
+      .set("Content-Type", "text/plain")
+      .send("path=foo");
+    
+    const expected = 400;
+    const actual = response.status;
+    assert.strictEqual(actual, expected);
   });
-  t.is(res.status, 400);
-});
-
-test("a path with no method falls through to a 404", async t => {
-  const handler = rpcService({ foo() {} });
-  const res = await request(handler).post("/").send({
-    path: ["bar"],
-    args: [],
+  
+  test("sends a 400 when args isn't an array", async () => {
+    const handler = rpcService({ foo() {} });
+    const response = await request(handler).post("/").send({
+      path: ["foo"],
+      args: "bar",
+    });
+    
+    const expected = 400;
+    const actual = response.status;
+    assert.strictEqual(actual, expected);
   });
-  t.is(res.status, 404);
-});
-
-test("a method that throws gets a 400", async t => {
-  const handler = rpcService({
-    async fail() {
-      throw new Error("nope");
-    },
+  
+  test("sends a 404 when the path names no method", async () => {
+    const handler = rpcService({ foo() {} });
+    const response = await request(handler).post("/").send({
+      path: ["bar"],
+      args: [],
+    });
+    
+    const expected = 404;
+    const actual = response.status;
+    assert.strictEqual(actual, expected);
   });
-  const res = await request(handler).post("/").send({
-    path: ["fail"],
-    args: [],
+  
+  test("sends a 400 when the method throws", async () => {
+    const handler = rpcService({
+      async fail() {
+        throw new Error("nope");
+      },
+    });
+    const response = await request(handler).post("/").send({
+      path: ["fail"],
+      args: [],
+    });
+    
+    const expected = 400;
+    const actual = response.status;
+    assert.strictEqual(actual, expected);
   });
-  t.is(res.status, 400);
 });
