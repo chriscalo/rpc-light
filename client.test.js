@@ -1,5 +1,5 @@
-const test = require("ava");
-const { createService } = require("./client.js");
+import test from "ava";
+import { createService } from "./client.js";
 
 test("createService() returns an object", async t => {
   const service = createService(function noop() {});

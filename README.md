@@ -22,8 +22,8 @@ to handle RPCs.
 Example:
 
 ``` js
-const { rpcService } = require("rpc-light/server.js");
-const express = require("express");
+import { rpcService } from "rpc-light/server.js";
+import express from "express";
 
 const app = express();
 

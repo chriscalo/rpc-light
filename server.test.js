@@ -1,6 +1,7 @@
-const test = require("ava");
-const request = require("supertest");
-const { rpcService } = require("./server.js");
+import test from "ava";
+import request from "supertest";
+import express from "express";
+import { rpcService } from "./server.js";
 
 test("exports a function", t => {
   t.is(typeof rpcService, "function");
@@ -41,7 +42,6 @@ test("handler calls method with args, returns result as JSON", async t => {
 });
 
 test("mounted at a path as in the README, handles RPCs at that path", async t => {
-  const express = require("express");
   const app = express();
   app.use("/rpc", rpcService({
     greetingService: {

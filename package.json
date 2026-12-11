@@ -2,6 +2,11 @@
   "name": "rpc-light",
   "version": "0.1.1",
   "description": "A lightweight RPC library for the browser and Node.js",
+  "type": "module",
+  "exports": {
+    "./client.js": "./client.js",
+    "./server.js": "./server.js"
+  },
   "client": "client.js",
   "server": "server.js",
   "scripts": {

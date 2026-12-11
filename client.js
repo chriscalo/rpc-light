@@ -33,7 +33,7 @@
  * @returns A proxy instance that builds up 
  */
 // FIXME: validate that callHandler is a function
-function createService(callHandler) {
+export function createService(callHandler) {
   const handler = new RpcProxyHandler(callHandler);
   return new Proxy({}, handler);
 }
@@ -93,9 +93,3 @@ class RpcProxyHandler {
 //   const payload = { path, args };
 //   return await axios.post(endpoint, payload).then(res => res.data);
 // }
-
-
-module.exports = {
-  createService,
-  // defaultRpcHandler,
-};

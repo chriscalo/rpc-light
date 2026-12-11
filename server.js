@@ -1,11 +1,11 @@
-const express = require("express");
-const bodyParser = require("body-parser");
-const R = require("ramda");
+import express from "express";
+import bodyParser from "body-parser";
+import R from "ramda";
 
 // put path in the URL? 🤔
 // handle OPTIONS request at the root? 🤔
 // handle only POST requests? 🤔
-function rpcService(exposedMethods) {
+export function rpcService(exposedMethods) {
   const service = express();
   
   service.use(bodyParser.json());
@@ -51,10 +51,6 @@ function rpcService(exposedMethods) {
   
   return service;
 }
-
-module.exports = {
-  rpcService,
-};
 
 const ArrayOfStringsSchema = {
   test(value) {
