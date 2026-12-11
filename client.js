@@ -50,7 +50,7 @@ export function createService(callHandler) {
   }
   const handler = new RpcProxyHandler(callHandler);
   return new Proxy({}, handler);
-}
+};
 
 /**
  * Class that serves as a Proxy handler for an RPC service. The purpose of this

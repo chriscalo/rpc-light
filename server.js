@@ -47,7 +47,7 @@ export function rpcService(exposedMethods) {
   });
   
   return service;
-}
+};
 
 const ArrayOfStringsSchema = {
   test(value) {
