@@ -82,17 +82,7 @@ class RpcProxyHandler {
    * to `createService()` when the service was created.
    */
   async apply(target, thisArg, args) {
-    // TODO: to simplify library usage, consider passing the path:
-    // `callHandler.call(this, this.path, args)`
     return await this.callHandler.apply(this, args);
   }
   
 }
-
-// TODO: we should provide a default handler that POSTs RPC calls to a server at
-// some provided URL or path
-// async function defaultRpcHandler(endpoint = "/rpc") {
-//   const { path } = this;
-//   const payload = { path, args };
-//   return await axios.post(endpoint, payload).then(res => res.data);
-// }
