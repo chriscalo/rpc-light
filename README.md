@@ -4,8 +4,6 @@ A lightweight RPC library for Node.js and the browser
 ## Installation
 
 ``` sh
-yarn add rpc-light
-# OR
 npm install rpc-light
 ```
 
