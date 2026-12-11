@@ -11,7 +11,9 @@ function rpcService(exposedMethods) {
   service.use(bodyParser.json());
   
   service.use(async function rpcHandler(req, res, next) {
-    const { path, args } = req.body;
+    // body-parser 2, the version Express 5 uses, leaves `req.body` undefined
+    // when the request has no JSON body; body-parser 1 set it to `{}`.
+    const { path, args } = req.body ?? {};
     
     if (!ArrayOfStringsSchema.test(path)) {
       console.log("failed ArrayOfStringsSchema");
