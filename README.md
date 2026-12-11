@@ -8,8 +8,16 @@ A lightweight RPC library for Node.js and the browser
 npm install rpc-light
 ```
 
-`rpc-light`'s server is an Express 5 app, so mount it in an Express 5 app of
-your own (`npm install express@5`). Express 5 needs Node.js 18 or later.
+`rpc-light` needs Node.js 20.19 or later (on Node.js 22, 22.12 or later). Its
+server is an Express 5 app, so mount it in an Express 5 app of your own (`npm
+install express@5`).
+
+`rpc-light` is an ES module. Load it with `import`, as in the examples below.
+CommonJS code can load it with `require()` on those same Node.js versions:
+
+``` js
+const { rpcService } = require("rpc-light/server.js");
+```
 
 ## Node.js RPC Server
 
