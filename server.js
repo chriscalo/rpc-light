@@ -1,17 +1,16 @@
-const express = require("express");
-const bodyParser = require("body-parser");
-const R = require("ramda");
+import express from "express";
+import bodyParser from "body-parser";
+import R from "ramda";
 
-// put path in the URL? 🤔
-// handle OPTIONS request at the root? 🤔
-// handle only POST requests? 🤔
-function rpcService(exposedMethods) {
+export function rpcService(exposedMethods) {
   const service = express();
   
   service.use(bodyParser.json());
   
   service.use(async function rpcHandler(req, res, next) {
-    const { path, args } = req.body;
+    // body-parser 2, the version Express 5 uses, leaves `req.body` undefined
+    // when the request has no JSON body; body-parser 1 set it to `{}`.
+    const { path, args } = req.body ?? {};
     
     if (!ArrayOfStringsSchema.test(path)) {
       console.log("failed ArrayOfStringsSchema");
@@ -48,10 +47,6 @@ function rpcService(exposedMethods) {
   });
   
   return service;
-}
-
-module.exports = {
-  rpcService,
 };
 
 const ArrayOfStringsSchema = {

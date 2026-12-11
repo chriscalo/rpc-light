@@ -1,12 +1,22 @@
 # rpc-light
+
 A lightweight RPC library for Node.js and the browser
 
 ## Installation
 
 ``` sh
-yarn add rpc-light
-# OR
 npm install rpc-light
+```
+
+`rpc-light` needs Node.js 20.19 or later (on Node.js 22, 22.12 or later). Its
+server is an Express 5 app, so mount it in an Express 5 app of your own (`npm
+install express@5`).
+
+`rpc-light` is an ES module. Load it with `import`, as in the examples below.
+CommonJS code can load it with `require()` on those same Node.js versions:
+
+``` js
+const { rpcService } = require("rpc-light/server.js");
 ```
 
 ## Node.js RPC Server
@@ -19,8 +29,8 @@ to handle RPCs.
 Example:
 
 ``` js
-const { rpcService } = require("rpc-light/server.js");
-const express = require("express");
+import { rpcService } from "rpc-light/server.js";
+import express from "express";
 
 const app = express();
 
@@ -29,17 +39,13 @@ const app = express();
 const exposedMethods = {
   greetingService: {
     greet(name, exclaim = false) {
-      const punctuation = exclaim ? "!": "."
-      const message = `Hello, ${name}` + punctuation;
-      return {
-        message,
-      };
+      const punctuation = exclaim ? "!" : ".";
+      return { message: `Hello, ${name}${punctuation}` };
     },
   },
 };
 
-// choose any URL path you would like, just make sure your client sends requests
-// to that URL
+// Any path works, as long as the client sends its requests to the same one.
 app.use("/rpc", rpcService(exposedMethods));
 
 app.listen(8080);
@@ -48,8 +54,10 @@ app.listen(8080);
 It's now possible to invoke `greetingService.greet("World", true)` via a `POST`
 request to the URL `/rpc` passing a JSON object with `path` and `args` keys:
 
-```
+```http
 POST /rpc
+Content-Type: application/json
+
 {
   "path": ["greetingService", "greet"],
   "args": ["World", true]
@@ -58,7 +66,6 @@ POST /rpc
 
 Next, we'll use the included RPC client to do just this.
 
-
 ## Proxy-based RPC Client
 
 The proxy-based RPC client is intended for use in the browser, but doesn't rely
@@ -66,47 +73,43 @@ on any browser-specific APIs. It has no embedded knowledge of the RPC server or
 any of its methods and doesn't require type definitions of any kind such as
 protocol buffers.
 
-Instead, this proxy-based RPC client tracks the names of properties accessed as
-a `path` variable until we invoke one of these properties as a function, at
-which point it delegates to a handler function that you provide.
+Instead, the client records the names of the properties you access, as a `path`
+array, until you call one of them as a function. Then it calls a handler
+function that you provide, which sends the call to the server however you like.
 
 Example:
 
 ``` js
 import { createService } from "rpc-light/client.js";
-import axios from "axios"; // optional, use any transport you like
 
-// (1) We first call `createService()`, providing a `callHandler` (see below).
 const service = createService(callHandler);
 
-// (2) Then, we are able to access an arbitrarily deep hierarchy of properties
-// on the service. As we access a deeper property chain, the service tracks this
-// path. This has no effect before we invoke a function call on one of these
-// properties.
-service.greetingService.greet; //=> path = ["greetingService", "greet"]
-
-// (3) Whenever we invoke a function call, the `callHandler` provided to
-// `createService()` is called with the provided arguments. Note that because
-// this is remote communication, all function calls return a promise that must
-// be `await`-ed or `then()`-ed.
+// Reaching a property only records its name. This call has `path` set to
+// `["greetingService", "greet"]`.
 const response = await service.greetingService.greet("World", true);
 console.log(response); //=> { message: "Hello, World!" }
 
-// (4) The provided `callHandler()` is invoked with:
-//  - `this` set to the proxy object (which contains the sequence of properties
-//    accessed on its `path` key)
-//  - all arguments passed as function parameters
+// Runs for every call on `service`, with the call's arguments. `this.path`
+// holds the names of the properties accessed to reach the call.
 async function callHandler(...args) {
-  const { path } = this;
-  const payload = { path, args };
-  // (5) Finally, you issue server call here via fetch(), axios(), etc. The way
-  // `rpc-light`'s server expects the call to be made is as follows, but if you
-  // want to use your own custom server logic, you can do anything you want
-  // here. (And the endpoint can be anything you configure on your server, it
-  // doesn't need to be `/rpc` to work with `rpc-light`'s server.)
-  return await axios.post("/rpc", payload).then(res => res.data);
+  const payload = { path: this.path, args };
+  const httpResponse = await fetch("/rpc", {
+    method: "POST",
+    headers: { "Content-Type": "application/json" },
+    body: JSON.stringify(payload),
+  });
+  if (!httpResponse.ok) {
+    throw new Error(`RPC call failed with HTTP ${httpResponse.status}`);
+  }
+  // A method that returns nothing sends an empty body, which isn't valid JSON.
+  const body = await httpResponse.text();
+  return body ? JSON.parse(body) : undefined;
 }
 ```
+
+Every call returns a promise, since each one is a request to the server. The
+handler can send the call any way you like, with `fetch()`, `axios`, or anything
+else, to any path that you mounted `rpcService()` at.
 
 ## Credits
 
