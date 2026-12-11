@@ -16,13 +16,17 @@
  * const rpc = createService(handler);
  * const response = await rpc.accounts.update(1234, { name: "Foo" });
  * 
- * // Example only, you can do anything you want with the data.
+ * // One way to send the call; the handler can use any transport.
  * async function handler(...args) {
  *   // args === [ 1234, { name: "Foo" } ]
- *   // path === [ "accounts", "update" ]
- *   const { path } = this;
- *   const payload = { path, args };
- *   return await $axios.post("/rpc", payload).then(res => res.data);
+ *   // this.path === [ "accounts", "update" ]
+ *   const payload = { path: this.path, args };
+ *   const response = await fetch("/rpc", {
+ *     method: "POST",
+ *     headers: { "Content-Type": "application/json" },
+ *     body: JSON.stringify(payload),
+ *   });
+ *   return await response.json();
  * }
  */
 
