@@ -9,7 +9,8 @@ yarn add rpc-light
 npm install rpc-light
 ```
 
-`rpc-light`'s server uses Express 5, which needs Node.js 18 or later.
+`rpc-light`'s server is an Express 5 app, so mount it in an Express 5 app of
+your own (`npm install express@5`). Express 5 needs Node.js 18 or later.
 
 ## Node.js RPC Server
 
