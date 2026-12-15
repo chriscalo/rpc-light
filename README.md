@@ -8,7 +8,7 @@ A lightweight RPC library for Node.js and the browser
 npm install rpc-light
 ```
 
-`rpc-light` needs Node.js 20.19 or later (on Node.js 22, 22.12 or later). Its
+`rpc-light` needs Node.js 24.14 or later (on Node.js 25, 25.4 or later). Its
 server is an Express 5 app, so mount it in an Express 5 app of your own (`npm
 install express@5`).
 
