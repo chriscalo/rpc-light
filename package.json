@@ -10,6 +10,9 @@
   "engines": {
     "node": "^24.14.0 || >=25.4.0"
   },
+  "volta": {
+    "node": "26.15.0"
+  },
   "client": "client.js",
   "server": "server.js",
   "scripts": {
